@@ -2,7 +2,7 @@ name: Merge Rules
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 16 * * *'
   workflow_dispatch:
 
 jobs:
