@@ -26,7 +26,7 @@ jobs:
           echo "DOMAIN,api.perplexity.ai" >> ai.list
           echo "DOMAIN-SUFFIX,pplx-api.perplexity.ai" >> ai.list
 
-          # 社交媒体合集（Facebook + Instagram + Twitter/X + WhatsApp + Tumblr）
+          # 社交媒体合集（Facebook + Instagram + Twitter/X + WhatsApp + Tumblr + TikTok）
           curl -s https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Facebook/Facebook.list > social.list
           curl -s https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Instagram/Instagram.list >> social.list
           curl -s https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list >> social.list
@@ -36,6 +36,11 @@ jobs:
           test -s /tmp/Tumblr.list
           grep -q '^DOMAIN-SUFFIX,tumblr\.com$' /tmp/Tumblr.list
           cat /tmp/Tumblr.list >> social.list
+          # TikTok (yfamilys). Validate the upstream list before merging.
+          curl -fsSL -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36' https://yfamilys.com/rule/TikTok.list -o /tmp/TikTok.list
+          test -s /tmp/TikTok.list
+          grep -q '^DOMAIN-SUFFIX,tiktok\.com$' /tmp/TikTok.list
+          cat /tmp/TikTok.list >> social.list
           echo "DOMAIN,probe.twitter.com" >> social.list
           echo "DOMAIN,api.twitter.com" >> social.list
           echo "DOMAIN,t.co" >> social.list
