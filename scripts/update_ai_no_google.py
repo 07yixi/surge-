@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Merge Sukka's AI + Apple Intelligence rulesets and the yfamilys.com Copilot /
-Manus lists into one Surge ruleset, with every Google / Gemini / DeepMind /
-AI Studio / NotebookLM rule removed.
+"""Merge Sukka's AI + Apple Intelligence rulesets, the yfamilys.com Copilot /
+Manus lists, and the built-in Muse (Meta) / Pickle sections into one Surge
+ruleset, with every Google / Gemini / DeepMind / AI Studio / NotebookLM rule
+removed.
 
-Sources (SukkaW + yfamilys.com):
+Upstream sources (SukkaW + yfamilys.com):
   https://ruleset.skk.moe/List/non_ip/ai.conf
   https://ruleset.skk.moe/List/non_ip/apple_intelligence.conf
   https://yfamilys.com/rule/Copilot.list
   https://yfamilys.com/rule/Manus.list
+
+Built-in sections (STATIC_SECTIONS, never dropped by the daily cron run):
+  Muse (Meta)          - muse.ai, museai.com, metaaivm.com, metaaiusercontent.com, ...
+  Pickle (Pickle, Inc.) - pickle.com
 
 Output: ai_no_google.conf (written only when the rule lines actually change,
 so the daily cron run does not create empty-diff commits or touch the
@@ -39,6 +44,32 @@ SOURCES = [
     (
         "Manus (yfamilys.com)",
         "https://yfamilys.com/rule/Manus.list",
+    ),
+]
+
+# Built-in sections appended after the fetched upstream lists and merged through
+# the same is_excluded() / dedupe path, so they survive every daily cron rebuild.
+STATIC_SECTIONS = [
+    (
+        "Muse (Meta)",
+        [
+            "DOMAIN-SUFFIX,muse.ai",
+            "DOMAIN-SUFFIX,museai.com",
+            "DOMAIN-SUFFIX,metaaivm.com",
+            "DOMAIN-SUFFIX,metaaiusercontent.com",
+            "DOMAIN-SUFFIX,ecto1usercontent.com",
+            "DOMAIN,hatch.ecto1.ai",
+            "DOMAIN,node.hatch.one",
+            "DOMAIN-SUFFIX,customer.prod.willow606.com",
+            "DOMAIN,meta-ohttp-relay-prod.fastly-edge.com",
+            "DOMAIN,meta-ohttp-config-prod.fastly-edge.com",
+        ],
+    ),
+    (
+        "Pickle (Pickle, Inc.)",
+        [
+            "DOMAIN-SUFFIX,pickle.com",
+        ],
     ),
 ]
 
@@ -142,6 +173,17 @@ def build_rules() -> dict[str, list[str]]:
             kept.append(rule)
         sections[title] = kept
         print(f"  {url}: kept {len(kept)} rule(s)")
+    for title, rules in STATIC_SECTIONS:
+        kept = []
+        for rule in rules:
+            if is_excluded(rule):
+                continue
+            if rule in seen:
+                continue
+            seen.add(rule)
+            kept.append(rule)
+        sections[title] = kept
+        print(f"  built-in {title}: kept {len(kept)} rule(s)")
     return sections
 
 
@@ -149,11 +191,14 @@ def render(sections: dict[str, list[str]], total: int) -> str:
     now = datetime.now(TZ).strftime("%Y-%m-%d %H:%M (UTC+08:00)")
     out: list[str] = []
     out.append("#########################################")
-    out.append("# AI & Apple Intelligence & Copilot & Manus Ruleset (all Google / Gemini rules removed)")
+    out.append("# AI & Apple Intelligence & Copilot & Manus & Muse & Pickle Ruleset (all Google / Gemini rules removed)")
     out.append("#")
     out.append("# Sources (merged, deduplicated, Google/Gemini stripped):")
     for _, url in SOURCES:
         out.append(f"#   - {url}")
+    out.append("# Built-in sections (from STATIC_SECTIONS in scripts/update_ai_no_google.py):")
+    for title, _ in STATIC_SECTIONS:
+        out.append(f"#   - {title}")
     out.append("#")
     out.append("# Upstream rules: (c) SukkaW, AGPL 3.0 - https://ruleset.skk.moe")
     out.append("#   Copilot & Manus rules from yfamilys.com - https://yfamilys.com/rule/")
