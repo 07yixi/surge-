@@ -39,6 +39,9 @@ SOURCES = [
 
 OUTPUT = "ai_no_google.conf"
 UA = "Mozilla/5.0 (compatible; surge-ai-ruleset/1.0; +https://github.com/07yixi/surge-)"
+# yfamilys.com sits behind Cloudflare and rejects plain/bot user agents (403 / challenge),
+# so its list is requested with a normal browser User-Agent (same approach as merge.yml).
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 TZ = timezone(timedelta(hours=8))
 
 # Sukka's watermark line, present in every ruleset he publishes.
@@ -87,7 +90,8 @@ def fetch(url: str, attempts: int = 3) -> str:
     last_err: Exception | None = None
     for i in range(attempts):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            ua = BROWSER_UA if "yfamilys.com" in url else UA
+            req = urllib.request.Request(url, headers={"User-Agent": ua})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 if resp.status != 200:
                     raise urllib.error.HTTPError(url, resp.status, "bad status", resp.headers, None)
